@@ -1,10 +1,11 @@
 .portfolio-discord {
   --focus-color: var(--color-discord-accent);
   color-scheme: dark;
+  font-family: var(--font-system);
 }
 
 .portfolio-discord .arcscord-discord-ui {
-  font-family: var(--font-sans);
+  font-family: var(--font-system);
 }
 
 .portfolio-discord .dui-channel {
@@ -32,4 +33,20 @@
   .portfolio-discord .dui-message {
     padding-inline: 1.75rem;
   }
+}
+
+.portfolio-discord .dui-channel-history {
+  overflow-anchor: none;
+}
+
+.portfolio-discord .dui-message-body .dui-container + .dui-container {
+  margin-top: 0.75rem;
+}
+
+.portfolio-discord .dui-markdown ul {
+  list-style: disc;
+}
+
+.portfolio-discord .dui-markdown ol {
+  list-style: decimal;
 }

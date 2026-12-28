@@ -1,14 +1,20 @@
 import { ChannelView, DiscordUI } from '@arcscord/discord-ui'
 import type { ChannelViewModel, MessageAuthor, MessageView } from '@arcscord/discord-ui'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { KeyboardEvent } from 'react'
 import { contactPlaceholder, contributions, displayName, profile, projects } from './content'
+import { getProjectDetails } from './projectMarkdown'
+import { discordProjectDetails } from './discordProjectDetails'
 import { Icon } from './Icons'
 import { channelIds, discordHref } from './navigation'
 import type { ChannelId } from './navigation'
 import { contributionStatsText, contributionStatsTitle, useContributionStats } from './contributionStats'
 import '@arcscord/discord-ui/styles.css'
 import './discord.css'
+
+const projectImageUrls = projects.flatMap((project) => getProjectDetails(project.detailsFile)?.sections.flatMap((parts) =>
+  parts.flatMap((part) => part.kind === 'image' && part.url.startsWith('https://') ? [part.url] : []),
+) ?? [])
 
 const accent = '#a78bfa'
 const author: MessageAuthor = {
@@ -88,13 +94,19 @@ const channels: Record<ChannelId, ChannelViewModel> = {
             {
               id: 'liens',
               kind: 'action-row',
-              buttons: project.links.map(({ label, href }) => ({
+              buttons: [...(getProjectDetails(project.detailsFile) ? [{
+                id: 'project-details',
+                kind: 'button' as const,
+                label: 'Détails',
+                ariaLabel: `Détails – ${project.name}`,
+                style: 'primary' as const,
+              }] : []), ...project.links.map(({ label, href }) => ({
                 id: href,
                 kind: 'link-button',
                 label,
                 ariaLabel: `${label} – ${project.name}`,
                 url: href,
-              })),
+              } as const))],
             },
           ],
         }],
@@ -202,6 +214,23 @@ function ChannelNavigation({ channelId }: { channelId: ChannelId }) {
 
 export default function DiscordPortfolio({ channelId, navigationId }: { channelId: ChannelId; navigationId: number }) {
   const heading = useRef<HTMLHeadingElement>(null)
+  const root = useRef<HTMLDivElement>(null)
+  const [openProjects, setOpenProjects] = useState<ReadonlySet<string>>(() => new Set())
+  const pendingInteraction = useRef<{ message: HTMLElement; history: HTMLElement; scrollTop: number; opening: boolean } | null>(null)
+
+  useLayoutEffect(() => {
+    const pending = pendingInteraction.current
+    if (!pending) return
+    pendingInteraction.current = null
+    const { message, history, scrollTop, opening } = pending
+    history.scrollTop = scrollTop
+    const label = opening ? 'Retour' : 'Détails'
+    const button = Array.from(message.querySelectorAll('button')).find((item) => item.textContent === label)
+    button?.focus({ preventScroll: true })
+    if (!opening && message.getBoundingClientRect().bottom < history.getBoundingClientRect().top) {
+      message.scrollIntoView({ block: 'start' })
+    }
+  }, [openProjects])
   const contributionStats = useContributionStats()
   const channel = channelId === 'contributions' ? {
     ...channels.contributions,
@@ -212,6 +241,19 @@ export default function DiscordPortfolio({ channelId, navigationId }: { channelI
         content: `${message.body?.kind === 'markdown' ? message.body.content : ''}\n\n${contributionStatsText(contributionStats[message.id])}\n-# ${contributionStatsTitle(contributionStats[message.id], contributions[index].repositories)}`,
       },
     })),
+  } : channelId === 'projets' ? {
+    ...channels.projets,
+    messages: channels.projets.messages.map((message): MessageView => {
+      const project = projects.find((item) => item.id === message.id)
+      const details = getProjectDetails(project?.detailsFile)
+      return openProjects.has(message.id) && details && project ? {
+        id: message.id,
+        author: message.author,
+        timestamp: message.timestamp,
+        edited: true,
+        body: { kind: 'components-v2', components: discordProjectDetails(details, project, accent) },
+      } : message
+    }),
   } : channels[channelId]
 
   useEffect(() => {
@@ -220,7 +262,7 @@ export default function DiscordPortfolio({ channelId, navigationId }: { channelI
   }, [channelId, navigationId])
 
   return (
-    <div className="portfolio-discord flex h-dvh min-h-[26rem] flex-col bg-discord-base text-discord-text">
+    <div ref={root} className="portfolio-discord flex h-dvh min-h-[26rem] flex-col bg-discord-base text-discord-text">
       <header className="flex shrink-0 flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-discord-line px-5 py-2.5 md:px-7">
         <span className="py-1.5 text-xl font-semibold tracking-tight">Portfolio</span>
         <a href="/" data-route className="inline-flex min-h-10 items-center gap-2 rounded-sm text-sm font-medium text-discord-accent hover:underline hover:underline-offset-4">
@@ -231,14 +273,29 @@ export default function DiscordPortfolio({ channelId, navigationId }: { channelI
       <div className="grid min-h-0 flex-1 grid-rows-[auto_minmax(0,1fr)] md:grid-cols-[13.5rem_minmax(0,1fr)] md:grid-rows-1">
         <ChannelNavigation key={channelId} channelId={channelId} />
         <main id="contenu" tabIndex={-1} className="min-h-0 min-w-0 focus-visible:outline-offset-[-4px]">
-          <DiscordUI theme="dark" tokens={discordTokens} locale="fr-FR" timeZone="Europe/Zurich" labels={labels} allowRemoteMedia={false} className="h-full">
+          <DiscordUI theme="dark" tokens={discordTokens} locale="fr-FR" timeZone="Europe/Zurich" labels={labels} allowRemoteMedia={false} remoteMediaAllowlist={projectImageUrls} className="h-full">
             <ChannelView
               channel={channel}
               composer={false}
               height="100%"
               autoScroll={false}
               showDateSeparators={false}
-              onButtonClick={(id) => {
+              onButtonClick={(id, context) => {
+                if ((id === 'project-details' || id === 'project-back') && context.messageId) {
+                  const projectId = context.messageId
+                  const index = projects.findIndex((project) => project.id === projectId)
+                  if (channelId !== 'projets' || index < 0) return
+                  const message = root.current?.querySelectorAll<HTMLElement>('.dui-message-list-item')[index]
+                  const history = message?.closest<HTMLElement>('.dui-channel-history')
+                  const opening = id === 'project-details'
+                  if (message && history) pendingInteraction.current = { message, history, scrollTop: history.scrollTop, opening }
+                  setOpenProjects((current) => {
+                    const next = new Set(current)
+                    if (opening) next.add(projectId)
+                    else next.delete(projectId)
+                    return next
+                  })
+                }
                 if (id === 'email' && profile.email) window.location.href = `mailto:${profile.email}`
               }}
               header={(

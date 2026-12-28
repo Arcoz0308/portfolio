@@ -1,19 +1,38 @@
-import { lazy, Suspense, useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import type { MouseEvent } from 'react'
 import { Portfolio } from './Portfolio'
-import { displayName } from './content'
-import { readChannel } from './navigation'
+import { ProjectPage } from './ProjectPage'
+import { ProjectSheet } from './ProjectSheet'
+import { displayName, projects } from './content'
+import { pageTitle, readChannel, readProjectId } from './navigation'
 
 const DiscordPortfolio = lazy(() => import('./DiscordPortfolio'))
 
-export function App() {
-  const [location, setLocation] = useState(() => ({ url: new URL(window.location.href), navigationId: 0 }))
+type Page = { url: URL; navigationId: number }
+// `background` is the list that stays under a project opened from it.
+type Location = Page & { background?: Page }
+
+function visit(current: Location, url: URL): Location {
+  const next = { url, navigationId: current.navigationId + 1 }
+  const { background } = current
+  if (background?.url.href === url.href) return background
+  if (!readProjectId(url) || !window.history.state?.fromPortfolio) return next
+  if (background) return { ...next, background }
+  return readProjectId(current.url) || readChannel(current.url) ? next : { ...next, background: current }
+}
+
+export function App({ initialUrl }: { initialUrl: URL }) {
+  const [location, setLocation] = useState<Location>(() => ({ url: initialUrl, navigationId: 0 }))
+  const closing = useRef(false)
+  const projectId = readProjectId(location.url)
+  const project = projects.find((item) => item.id === projectId)
   const channel = readChannel(location.url)
+  const portfolio = location.background ?? location
 
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
       if (!event.metaKey && !event.ctrlKey && (!event.altKey || event.key === 'Tab')
-        && ['Tab', 'Enter', ' ', 'Escape', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Home', 'End', 'PageUp', 'PageDown'].includes(event.key)) {
+        && ['Tab', 'Enter', ' ', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Home', 'End', 'PageUp', 'PageDown'].includes(event.key)) {
         document.documentElement.dataset.keyboardNavigation = 'true'
       }
     }
@@ -32,9 +51,23 @@ export function App() {
   }, [])
 
   useEffect(() => {
+    // Opening a project turns this off: turn it back on so that a reload still restores the scroll position.
+    function handBack() {
+      window.history.scrollRestoration = 'auto'
+    }
+
+    window.addEventListener('beforeunload', handBack)
+    return () => window.removeEventListener('beforeunload', handBack)
+  }, [])
+
+  useEffect(() => {
+    // After a reload, a project is a full page: nothing is left under it.
+    if (window.history.state?.fromPortfolio) window.history.replaceState(null, '')
+
     function syncLocation() {
+      closing.current = false
       const url = new URL(window.location.href)
-      setLocation((current) => current.url.href === url.href ? current : { url, navigationId: current.navigationId + 1 })
+      setLocation((current) => current.url.href === url.href ? current : visit(current, url))
     }
 
     window.addEventListener('popstate', syncLocation)
@@ -46,8 +79,8 @@ export function App() {
   }, [])
 
   useEffect(() => {
-    document.title = channel ? `#${channel} · ${displayName}` : `${displayName} · Projets Discord`
-  }, [channel])
+    document.title = channel ? `#${channel} · ${displayName}` : pageTitle(projectId, project)
+  }, [channel, projectId, project])
 
   function handleLink(event: MouseEvent<HTMLDivElement>) {
     if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
@@ -61,8 +94,20 @@ export function App() {
     if (!link.hasAttribute('data-route') && !isLocalDiscordLink) return
 
     event.preventDefault()
-    if (url.href !== window.location.href) window.history.pushState(null, '', url)
-    setLocation((current) => ({ url, navigationId: current.navigationId + 1 }))
+    if (url.href !== window.location.href) {
+      const fromPortfolio = !channel && !projectId && !!readProjectId(url)
+      // The list stays in place under the project. Otherwise, closing it would make the browser
+      // jump to the `#projets` of the restored URL.
+      if (fromPortfolio) window.history.scrollRestoration = 'manual'
+      window.history.pushState(fromPortfolio ? { fromPortfolio } : null, '', url)
+    }
+    setLocation((current) => visit(current, url))
+  }
+
+  function closeProject() {
+    if (closing.current) return
+    closing.current = true
+    window.history.back()
   }
 
   return (
@@ -86,10 +131,15 @@ export function App() {
             <a className="font-medium text-discord-accent hover:underline" href="/" data-route>Retour au portfolio</a>
           </main>
         )}>
-          <DiscordPortfolio channelId={channel} navigationId={location.navigationId} />
+          <DiscordPortfolio key={channel} channelId={channel} navigationId={location.navigationId} />
         </Suspense>
+      ) : projectId && !location.background ? (
+        <ProjectPage key={projectId} project={project} navigationId={location.navigationId} />
       ) : (
-        <Portfolio url={location.url} navigationId={location.navigationId} />
+        <>
+          <Portfolio url={portfolio.url} navigationId={portfolio.navigationId} />
+          <ProjectSheet project={project} onClose={closeProject} />
+        </>
       )}
     </div>
   )

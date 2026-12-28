@@ -1,20 +1,39 @@
 import type { ComponentProps } from 'react'
+import type { Link } from './content'
 
-type IconName = 'down' | 'right' | 'left' | 'external' | 'hash' | 'chevron'
-
-const paths: Record<IconName, string> = {
-  down: 'M8 2.75v10.5m-4-4 4 4 4-4',
-  right: 'M2.75 8h10.5m-4-4 4 4-4 4',
-  left: 'M13.25 8H2.75m4-4-4 4 4 4',
-  external: 'M4 12 12 4M6 4h6v6',
-  hash: 'M6 2.5 4.5 13.5m7-11L10 13.5M2.75 6h11m-11 4h11',
-  chevron: 'm4 6 4 4 4-4',
+// Stratis UI Icons by mont gomery, CC BY 4.0 (colors and stroke adapted):
+// https://www.figma.com/community/file/1177180791780461401/stratis-ui-icons-1000-free-figma-icons
+const strokePaths = {
+  down: 'M5 13.3333L12 20M12 20L19 13.3333M12 20V4', // arrow-right, rotated
+  right: 'M13.3333 5L20 12M20 12L13.3333 19M20 12L4 12', // arrow-right
+  left: 'M10.6662 19L3.99951 12M3.99951 12L10.6662 5M3.99951 12L19.9995 12', // arrow-left
+  external: 'M8.45826 7.08068L16.9803 7.08056M16.9803 7.08056L16.9803 15.4813M16.9803 7.08056L7.08076 16.9801', // arrow-up-right
+  hash: 'M20 16H4M20 8H4M6.66667 20L9.33333 4M14.6667 20L17.3333 4', // hash-02
+  chevron: 'M7 10L12.0008 14.58L17 10', // chevron-down
+  globe: 'M12 21C16.9706 21 21 16.9706 21 12C21 7.02944 16.9706 3 12 3M12 21C7.02944 21 3 16.9706 3 12C3 7.02944 7.02944 3 12 3M12 21C9.82538 21 8.0625 16.9706 8.0625 12C8.0625 7.02944 9.82538 3 12 3M12 21C14.1746 21 15.9375 16.9706 15.9375 12C15.9375 7.02944 14.1746 3 12 3M4.6875 16.3744C6.33632 15.4302 9.07573 14.8125 12.1764 14.8125C15.4124 14.8125 18.255 15.4854 19.875 16.5M4.6875 7.62558C6.33632 8.56975 9.07573 9.1875 12.1764 9.1875C15.4124 9.1875 18.255 8.5146 19.875 7.5', // globe
+  close: 'M18 6L6 18M18 18L6 6', // x-02
 }
 
+// Official GitHub Invertocat: https://brand.github.com/foundations/logo
+const githubPath = 'M41.4395 69.3848C28.8066 67.8535 19.9062 58.7617 19.9062 46.9902C19.9062 42.2051 21.6289 37.0371 24.5 33.5918C23.2559 30.4336 23.4473 23.7344 24.8828 20.959C28.7109 20.4805 33.8789 22.4902 36.9414 25.2656C40.5781 24.1172 44.4062 23.543 49.0957 23.543C53.7852 23.543 57.6133 24.1172 61.0586 25.1699C64.0254 22.4902 69.2891 20.4805 73.1172 20.959C74.457 23.543 74.6484 30.2422 73.4043 33.4961C76.4668 37.1328 78.0937 42.0137 78.0937 46.9902C78.0937 58.7617 69.1934 67.6621 56.3691 69.2891C59.623 71.3945 61.8242 75.9883 61.8242 81.252L61.8242 91.2051C61.8242 94.0762 64.2168 95.7031 67.0879 94.5547C84.4102 87.9512 98 70.6289 98 49.1914C98 22.1074 75.9883 6.69539e-07 48.9043 4.309e-07C21.8203 1.92261e-07 -1.9479e-07 22.1074 -4.3343e-07 49.1914C-6.20631e-07 70.4375 13.4941 88.0469 31.6777 94.6504C34.2617 95.6074 36.75 93.8848 36.75 91.3008L36.75 83.6445C35.4102 84.2188 33.6875 84.6016 32.1562 84.6016C25.8398 84.6016 22.1074 81.1563 19.4277 74.7441C18.375 72.1602 17.2266 70.6289 15.0254 70.3418C13.877 70.2461 13.4941 69.7676 13.4941 69.1934C13.4941 68.0449 15.4082 67.1836 17.3223 67.1836C20.0977 67.1836 22.4902 68.9063 24.9785 72.4473C26.8926 75.2227 28.9023 76.4668 31.2949 76.4668C33.6875 76.4668 35.2187 75.6055 37.4199 73.4043C39.0469 71.7773 40.291 70.3418 41.4395 69.3848Z'
+
+type IconName = keyof typeof strokePaths | 'github'
+
 export function Icon({ name, ...props }: ComponentProps<'svg'> & { name: IconName }) {
+  if (name === 'github') {
+    return (
+      <svg width="16" height="16" viewBox="0 0 98 96" fill="none" aria-hidden="true" {...props}>
+        <path d={githubPath} fill="currentColor" />
+      </svg>
+    )
+  }
   return (
-    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true" {...props}>
-      <path d={paths[name]} stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true" {...props}>
+      <path d={strokePaths[name]} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   )
+}
+
+export function linkIcon(link: Link): IconName {
+  return new URL(link.href).hostname === 'github.com' ? 'github' : 'globe'
 }

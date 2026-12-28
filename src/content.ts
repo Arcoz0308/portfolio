@@ -1,13 +1,14 @@
-type Link = {
+export type Link = {
   label: string
   href: string
 }
 
-type Project = {
+export type Project = {
   id: string
   name: string
   iconUrl: string
   category: string
+  detailsFile?: string
   description: string
   history?: string
   contribution?: string
@@ -76,6 +77,7 @@ export const contactPlaceholder = 'Coordonnées à venir.'
 export const projects: readonly Project[] = [
   {
     id: 'arcscord',
+    detailsFile: './projects/arcscord.md',
     name: 'Arcscord',
     iconUrl: '/images/arcscord.jpg',
     category: 'Framework',
@@ -88,6 +90,7 @@ export const projects: readonly Project[] = [
   },
   {
     id: 'autothreads',
+    detailsFile: './projects/autothreads.md',
     name: 'AutoThreads',
     iconUrl: '/images/autothreads.png',
     category: 'Bot Discord',
@@ -97,6 +100,7 @@ export const projects: readonly Project[] = [
   },
   {
     id: 'discord-ui',
+    detailsFile: './projects/discord-ui.md',
     name: 'arcscord/discord-ui',
     iconUrl: '/images/arcscord.jpg',
     category: 'Bibliothèque UI',
@@ -109,6 +113,7 @@ export const projects: readonly Project[] = [
   },
   {
     id: 'bse-discord-bot',
+    detailsFile: './projects/bse-discord-bot.md',
     name: 'BSE Discord Bot',
     iconUrl: '/images/bse.jpg',
     category: 'Bot Discord',

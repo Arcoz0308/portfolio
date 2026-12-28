@@ -1,7 +1,10 @@
 @import "tailwindcss";
 
 @theme {
-  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  --font-system: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  --font-sans: "Sansation", var(--font-system);
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
   --color-paper: #faf9fd;
   --color-ink: #201b2c;
   --color-muted: #5e566a;
@@ -48,4 +51,282 @@
   .text-link {
     @apply inline-flex min-h-9 items-center gap-1.5 font-medium text-accent motion-safe:transition-colors hover:text-accent-strong hover:underline hover:underline-offset-4;
   }
+
+  .project-button {
+    @apply inline-flex min-h-11 items-center gap-2 rounded-lg border border-line bg-white px-4 text-sm font-semibold text-accent motion-safe:transition-colors hover:border-accent hover:bg-lilac;
+  }
+}
+
+.project-card {
+  /* Comes back once the sheet has landed on it. */
+  transition: border-color 150ms ease, opacity 0s 300ms;
+}
+
+.project-card[data-opened] {
+  opacity: 0;
+  transition: none;
+}
+
+.project-card:has(.project-card-link:active) {
+  border-color: var(--color-accent);
+}
+
+.project-card-link::after {
+  position: absolute;
+  inset: 0;
+  border-radius: 0.75rem;
+  content: "";
+}
+
+.project-card-link:focus-visible {
+  outline: none;
+}
+
+:root[data-keyboard-navigation] .project-card-link:focus-visible::after {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 4px;
+}
+
+.project-card-arrow {
+  transition: transform 150ms var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .project-card:has(.project-card-link:hover) {
+    border-color: var(--color-accent);
+  }
+
+  .project-card:has(.project-card-link:hover) .project-card-arrow {
+    transform: translateX(3px);
+  }
+}
+
+/*
+ * A project opened from the list grows out of its card. The dialog stays rendered when closed:
+ * Safari cannot keep it in the top layer (or keep its ::backdrop) during an exit transition.
+ */
+.project-sheet {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: block;
+  visibility: hidden;
+  width: min(60rem, 100%);
+  max-width: none;
+  height: calc(100dvh - 2.5rem);
+  max-height: none;
+  margin: 2.5rem auto 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  pointer-events: none;
+  transform: var(--sheet-from, translate(0, 0));
+  clip-path: var(--sheet-crop, inset(0 0 100% 0 round 0.75rem));
+  transition:
+    transform 300ms var(--ease-drawer),
+    clip-path 300ms var(--ease-drawer),
+    visibility 300ms;
+}
+
+.project-sheet[open] {
+  visibility: visible;
+  pointer-events: auto;
+  transform: translate(0, 0);
+  clip-path: inset(0 0 0 0 round 1.25rem 1.25rem 0 0);
+  transition-duration: 400ms, 400ms, 0s;
+}
+
+/* The icon and title travel; the rest of the card fades out, then the rest of the page fades in. */
+.project-sheet .project-article [data-shared] {
+  transform: var(--shared-from, none);
+  transform-origin: 0 0;
+  transition: transform 300ms var(--ease-drawer);
+}
+
+.project-sheet[open] .project-article [data-shared] {
+  transform: translate(0, 0) scale(1);
+  transition-duration: 400ms;
+}
+
+.project-sheet-card {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transition: opacity 200ms var(--ease-out) 60ms;
+}
+
+.project-sheet-card [data-shared] {
+  opacity: 0;
+}
+
+.project-sheet[open] .project-sheet-card {
+  opacity: 0;
+  transition-delay: 0s;
+}
+
+.project-sheet :is(.project-article-body, .project-sheet-close) {
+  opacity: 0;
+  transform: translateY(8px);
+  transition:
+    opacity 120ms var(--ease-out),
+    transform 120ms var(--ease-out);
+}
+
+.project-sheet[open] :is(.project-article-body, .project-sheet-close) {
+  opacity: 1;
+  transform: none;
+  transition-duration: 250ms;
+  transition-delay: 120ms;
+}
+
+.project-sheet[data-instant],
+.project-sheet[data-instant] * {
+  transition: none !important;
+}
+
+.project-sheet::backdrop {
+  background: transparent;
+}
+
+.project-sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  background: #201b2c99;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 300ms var(--ease-out);
+}
+
+.project-sheet[open] + .project-sheet-backdrop {
+  opacity: 1;
+  transition-duration: 400ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .project-sheet {
+    opacity: 0;
+    transform: none;
+    clip-path: inset(0 0 0 0 round 1.25rem 1.25rem 0 0);
+    transition: opacity 200ms ease, visibility 200ms;
+  }
+
+  .project-sheet[open] {
+    opacity: 1;
+    transition: opacity 200ms ease;
+  }
+
+  .project-sheet-card {
+    display: none;
+  }
+
+  .project-sheet .project-article [data-shared],
+  .project-sheet :is(.project-article-body, .project-sheet-close) {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+
+  .project-card,
+  .project-card[data-opened] {
+    opacity: 1;
+    transition: none;
+  }
+
+  .project-card-arrow {
+    transition: none;
+  }
+}
+
+.project-markdown {
+  overflow-wrap: anywhere;
+  line-height: 1.75;
+}
+
+.project-markdown > :first-child {
+  margin-top: 0;
+}
+
+.project-markdown :is(h1, h2, h3, h4, h5, h6) {
+  margin-block: 1.5em 0.5em;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -0.025em;
+}
+
+.project-markdown h1 {
+  font-size: 1.75rem;
+}
+
+.project-markdown h2 {
+  font-size: 1.5rem;
+}
+
+.project-markdown h3 {
+  font-size: 1.25rem;
+}
+
+.project-markdown :is(p, ul, ol, pre, blockquote) {
+  margin-block: 1rem;
+}
+
+.project-markdown :is(ul, ol) {
+  padding-left: 1.5rem;
+}
+
+.project-markdown ul {
+  list-style: disc;
+}
+
+.project-markdown ol {
+  list-style: decimal;
+}
+
+.project-markdown li > :is(ul, ol) {
+  margin-block: 0.25rem;
+}
+
+.project-markdown a {
+  color: var(--color-accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.project-markdown blockquote {
+  border-left: 3px solid var(--color-accent);
+  padding-left: 1rem;
+  color: var(--color-muted);
+}
+
+.project-markdown code {
+  border-radius: 0.25rem;
+  background: var(--color-lilac);
+  padding: 0.125rem 0.25rem;
+  font-size: 0.875em;
+}
+
+.project-markdown pre {
+  max-width: 100%;
+  overflow-x: auto;
+  border-radius: 0.5rem;
+  background: var(--color-lilac);
+  padding: 1rem;
+}
+
+.project-markdown pre code {
+  padding: 0;
+}
+
+.project-markdown img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin-block: 1rem;
+  border-radius: 0.5rem;
+}
+
+.project-markdown hr {
+  margin-block: 1.5rem;
+  border-color: var(--color-line);
 }
