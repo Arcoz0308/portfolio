@@ -65,8 +65,9 @@ export const contributions: readonly Contribution[] = [
 export const profile: Profile = {
   name: 'Arcoz',
   avatarUrl: '/images/arcoz.webp',
-  tagline: 'Je crée des outils pour l’écosystème Discord.',
-  bio: 'Développeur amateur et autodidacte depuis 2020, je m’intéresse surtout aux outils liés à Discord.',
+  tagline: 'Je crée des outils pour l\'écosystème Discord.',
+  bio: 'Moi c\'est Chris. J\'ai commencé le développement en autodidacte en 2020, grâce à Minecraft et PocketMine-MP. Avec les années, j\'ai délaissé Minecraft pour les projets web et les bots Discord.'
+   + '\nAujourd\'hui, je développe surtout Arcscord, mon framework TypeScript, et AutoThreads.',
   email: 'contact@arcoz.dev',
   profiles: [{ label: 'GitHub', href: 'https://github.com/Arcoz0308' }],
 }

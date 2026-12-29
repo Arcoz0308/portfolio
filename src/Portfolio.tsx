@@ -35,7 +35,7 @@ export function Portfolio({ url, navigationId }: { url: URL; navigationId: numbe
             </h1>
           </div>
           <p className="mt-5 max-w-2xl text-xl leading-snug font-semibold tracking-[-0.025em] text-balance sm:text-[1.65rem]">{profile.tagline}</p>
-          <p className="mt-2 max-w-2xl text-base leading-relaxed text-muted sm:text-lg">{profile.bio}</p>
+          <p className="mt-2 max-w-2xl text-base leading-relaxed whitespace-pre-line text-muted sm:text-lg">{profile.bio}</p>
           <a
             href="/#projets"
             data-route
